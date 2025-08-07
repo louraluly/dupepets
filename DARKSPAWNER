@@ -1,0 +1,203 @@
+--[[ 
+    Template already contains: 
+    - Spawner module
+    - pet_names, seed_names, egg_names tables
+    - handleDupeItem function
+    Your task: Build full GUI inside BuildYourInterface()
+]]
+
+-- // PRESETUP
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- // UI FUNCTION
+function BuildYourInterface(pet_names, seed_names, egg_names, Spawner, handleDupeItem)
+
+    local screenGui = Instance.new("ScreenGui", PlayerGui)
+    screenGui.Name = "CartoonySpawnerGUI"
+    screenGui.ResetOnSpawn = false
+
+    local mainFrame = Instance.new("Frame", screenGui)
+    mainFrame.Size = UDim2.new(0, 600, 0, 400)
+    mainFrame.Position = UDim2.new(0.5, -300, 0.5, -200)
+    mainFrame.BackgroundColor3 = Color3.fromRGB(255, 222, 89) -- bright yellow
+    mainFrame.BorderSizePixel = 0
+    mainFrame.BackgroundTransparency = 0
+    mainFrame.Name = "MainFrame"
+    mainFrame.ClipsDescendants = true
+    mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+
+    local uiCorner = Instance.new("UICorner", mainFrame)
+    uiCorner.CornerRadius = UDim.new(0, 15)
+
+    local tabsFrame = Instance.new("Frame", mainFrame)
+    tabsFrame.Size = UDim2.new(0, 120, 1, 0)
+    tabsFrame.BackgroundColor3 = Color3.fromRGB(255, 149, 0) -- orange
+    tabsFrame.BorderSizePixel = 0
+    Instance.new("UICorner", tabsFrame).CornerRadius = UDim.new(0, 15)
+
+    local contentFrame = Instance.new("Frame", mainFrame)
+    contentFrame.Position = UDim2.new(0, 120, 0, 0)
+    contentFrame.Size = UDim2.new(1, -120, 1, 0)
+    contentFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    contentFrame.BackgroundTransparency = 0.1
+    contentFrame.BorderSizePixel = 0
+    contentFrame.Name = "Content"
+
+    local tabNames = {"Pets", "Seeds", "Eggs", "Utilities"}
+    local tabButtons = {}
+    local tabContent = {}
+
+    local selectedItem = nil
+    local selectedType = nil
+
+    -- Function to switch tabs
+    local function switchTab(name)
+        for i, tab in pairs(tabContent) do
+            tab.Visible = (i == name)
+        end
+    end
+
+    -- Create input fields (shared across tabs)
+    local amountBox = Instance.new("TextBox", contentFrame)
+    amountBox.PlaceholderText = "Amount"
+    amountBox.Position = UDim2.new(0, 10, 1, -90)
+    amountBox.Size = UDim2.new(0, 80, 0, 30)
+    amountBox.BackgroundColor3 = Color3.fromRGB(255, 239, 143)
+    amountBox.Font = Enum.Font.FredokaOne
+    amountBox.TextScaled = true
+    amountBox.Text = ""
+    Instance.new("UICorner", amountBox).CornerRadius = UDim.new(0, 10)
+
+    local kgBox = Instance.new("TextBox", contentFrame)
+    kgBox.PlaceholderText = "KG"
+    kgBox.Position = UDim2.new(0, 100, 1, -90)
+    kgBox.Size = UDim2.new(0, 80, 0, 30)
+    kgBox.BackgroundColor3 = Color3.fromRGB(255, 239, 143)
+    kgBox.Font = Enum.Font.FredokaOne
+    kgBox.TextScaled = true
+    kgBox.Text = ""
+    Instance.new("UICorner", kgBox).CornerRadius = UDim.new(0, 10)
+
+    local ageBox = Instance.new("TextBox", contentFrame)
+    ageBox.PlaceholderText = "Age"
+    ageBox.Position = UDim2.new(0, 190, 1, -90)
+    ageBox.Size = UDim2.new(0, 80, 0, 30)
+    ageBox.BackgroundColor3 = Color3.fromRGB(255, 239, 143)
+    ageBox.Font = Enum.Font.FredokaOne
+    ageBox.TextScaled = true
+    ageBox.Text = ""
+    Instance.new("UICorner", ageBox).CornerRadius = UDim.new(0, 10)
+
+    local spawnButton = Instance.new("TextButton", contentFrame)
+    spawnButton.Text = "Spawn!"
+    spawnButton.Size = UDim2.new(0, 100, 0, 40)
+    spawnButton.Position = UDim2.new(1, -110, 1, -90)
+    spawnButton.BackgroundColor3 = Color3.fromRGB(255, 102, 102)
+    spawnButton.Font = Enum.Font.FredokaOne
+    spawnButton.TextScaled = true
+    spawnButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Instance.new("UICorner", spawnButton).CornerRadius = UDim.new(0, 12)
+
+    spawnButton.MouseButton1Click:Connect(function()
+        if selectedItem and selectedType then
+            local amount = tonumber(amountBox.Text) or 1
+            local kg = tonumber(kgBox.Text)
+            local age = tonumber(ageBox.Text)
+            if selectedType == "Pets" then
+                Spawner.SpawnPet(selectedItem, amount, kg, age)
+            elseif selectedType == "Seeds" then
+                Spawner.SpawnSeed(selectedItem, amount, kg, age)
+            elseif selectedType == "Eggs" then
+                Spawner.SpawnEgg(selectedItem, amount, kg, age)
+            end
+        end
+    end)
+
+    -- Build item list tabs
+    local function createItemTab(name, items)
+        local frame = Instance.new("Frame", contentFrame)
+        frame.Size = UDim2.new(1, 0, 1, -100)
+        frame.Position = UDim2.new(0, 0, 0, 0)
+        frame.Visible = false
+
+        local list = Instance.new("ScrollingFrame", frame)
+        list.Size = UDim2.new(1, 0, 1, 0)
+        list.CanvasSize = UDim2.new(0, 0, 0, #items * 40)
+        list.ScrollBarThickness = 6
+        list.BackgroundTransparency = 1
+
+        local layout = Instance.new("UIListLayout", list)
+        layout.Padding = UDim.new(0, 5)
+
+        for _, itemName in ipairs(items) do
+            local btn = Instance.new("TextButton", list)
+            btn.Size = UDim2.new(1, -10, 0, 35)
+            btn.BackgroundColor3 = Color3.fromRGB(255, 191, 0)
+            btn.Text = itemName
+            btn.Font = Enum.Font.FredokaOne
+            btn.TextScaled = true
+            btn.TextColor3 = Color3.new(1, 1, 1)
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+
+            btn.MouseButton1Click:Connect(function()
+                selectedItem = itemName
+                selectedType = name
+                for _, child in ipairs(list:GetChildren()) do
+                    if child:IsA("TextButton") then
+                        child.BackgroundColor3 = Color3.fromRGB(255, 191, 0)
+                    end
+                end
+                btn.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+            end)
+        end
+
+        return frame
+    end
+
+    tabContent["Pets"] = createItemTab("Pets", pet_names)
+    tabContent["Seeds"] = createItemTab("Seeds", seed_names)
+    tabContent["Eggs"] = createItemTab("Eggs", egg_names)
+
+    -- Utility tab
+    local utilityTab = Instance.new("Frame", contentFrame)
+    utilityTab.Size = UDim2.new(1, 0, 1, -100)
+    utilityTab.Visible = false
+
+    local dupeBtn = Instance.new("TextButton", utilityTab)
+    dupeBtn.Size = UDim2.new(0, 200, 0, 50)
+    dupeBtn.Position = UDim2.new(0.5, -100, 0.5, -25)
+    dupeBtn.Text = "Dupe Item"
+    dupeBtn.BackgroundColor3 = Color3.fromRGB(255, 119, 0)
+    dupeBtn.Font = Enum.Font.FredokaOne
+    dupeBtn.TextScaled = true
+    dupeBtn.TextColor3 = Color3.new(1, 1, 1)
+    Instance.new("UICorner", dupeBtn).CornerRadius = UDim.new(0, 15)
+
+    dupeBtn.MouseButton1Click:Connect(function()
+        handleDupeItem()
+    end)
+
+    tabContent["Utilities"] = utilityTab
+
+    -- Tabs (buttons)
+    for i, name in ipairs(tabNames) do
+        local btn = Instance.new("TextButton", tabsFrame)
+        btn.Size = UDim2.new(1, -10, 0, 40)
+        btn.Position = UDim2.new(0, 5, 0, (i - 1) * 45 + 10)
+        btn.Text = name
+        btn.BackgroundColor3 = Color3.fromRGB(255, 185, 0)
+        btn.Font = Enum.Font.FredokaOne
+        btn.TextScaled = true
+        btn.TextColor3 = Color3.new(1, 1, 1)
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
+
+        btn.MouseButton1Click:Connect(function()
+            switchTab(name)
+        end)
+    end
+
+    -- Default tab
+    switchTab("Pets")
+end
